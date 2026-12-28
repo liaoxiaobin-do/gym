@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:gymtest;MODE=MySQL;DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=15000;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+    hikari:
+      maximum-pool-size: 40
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/test-schema.sql
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+app:
+  demo:
+    enabled: false
+  booking:
+    max-waitlist-size: 500
+  security:
+    jwt:
+      secret: test-secret-key-that-is-long-enough-for-hmac-sha256-2026
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    cookie:
+      secure: false
+
+logging:
+  level:
+    com.gym.mapper: warn

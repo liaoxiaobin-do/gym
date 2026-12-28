@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.gym.mapper.CourseScheduleMapper">
+
+    <sql id="scheduleViewColumns">
+        s.id,
+        s.course_id,
+        c.name AS course_name,
+        c.category,
+        c.difficulty,
+        c.duration_minutes,
+        s.coach_id,
+        cp.user_id AS coach_user_id,
+        cu.display_name AS coach_name,
+        s.room,
+        s.starts_at,
+        s.ends_at,
+        s.booking_deadline,
+        s.cancel_deadline,
+        s.capacity,
+        s.booked_count,
+        (s.capacity - s.booked_count) AS remaining_seats,
+        (SELECT COUNT(*)
+         FROM course_booking wb
+         WHERE wb.schedule_id = s.id
+           AND wb.status = 'WAITLISTED') AS waitlist_count,
+        s.status,
+        s.created_at,
+        mb.status AS my_booking_status,
+        mb.queue_no AS my_queue_no
+    </sql>
+
+    <sql id="scheduleViewJoins">
+        FROM course_schedule s
+                 JOIN course c ON c.id = s.course_id
+                 JOIN coach_profile cp ON cp.id = s.coach_id
+                 JOIN sys_user cu ON cu.id = cp.user_id
+                 LEFT JOIN course_booking mb
+                           ON mb.schedule_id = s.id AND mb.member_id = #{userId}
+    </sql>
+
+    <select id="findViews" resultType="com.gym.dto.ScheduleView">
+        SELECT
+        <include refid="scheduleViewColumns"/>
+        <include refid="scheduleViewJoins"/>
+        <where>
+            <if test="coachUserId != null">
+                AND cp.user_id = #{coachUserId}
+            </if>
+            <if test="from != null">
+                AND s.starts_at &gt;= #{from}
+            </if>
+            <if test="to != null">
+                AND s.starts_at &lt; #{to}
+            </if>
+            <if test="courseId != null">
+                AND s.course_id = #{courseId}
+            </if>
+            <if test="status != null and status != ''">
+                AND s.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    c.name LIKE CONCAT('%', #{keyword}, '%')
+                    OR cu.display_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR s.room LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY s.starts_at ASC, s.id ASC
+    </select>
+
+    <select id="findViewById" resultType="com.gym.dto.ScheduleView">
+        SELECT
+        <include refid="scheduleViewColumns"/>
+        <include refid="scheduleViewJoins"/>
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="findById" parameterType="long" resultType="com.gym.domain.CourseSchedule">
+        SELECT * FROM course_schedule WHERE id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" parameterType="long" resultType="com.gym.domain.CourseSchedule">
+        SELECT * FROM course_schedule WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insert" parameterType="com.gym.domain.CourseSchedule" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course_schedule (course_id, coach_id, room, starts_at, ends_at,
+                                     booking_deadline, cancel_deadline, capacity, booked_count,
+                                     waitlist_seq, status)
+        VALUES (#{courseId}, #{coachId}, #{room}, #{startsAt}, #{endsAt},
+                #{bookingDeadline}, #{cancelDeadline}, #{capacity}, #{bookedCount},
+                #{waitlistSeq}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.gym.domain.CourseSchedule">
+        UPDATE course_schedule
+        SET course_id = #{courseId},
+            coach_id = #{coachId},
+            room = #{room},
+            starts_at = #{startsAt},
+            ends_at = #{endsAt},
+            booking_deadline = #{bookingDeadline},
+            cancel_deadline = #{cancelDeadline},
+            capacity = #{capacity},
+            status = #{status},
+            version = version + 1
+        WHERE id = #{id}
+    </update>
+
+    <update id="incrementBookedCount">
+        UPDATE course_schedule
+        SET booked_count = booked_count + 1,
+            version = version + 1
+        WHERE id = #{id}
+          AND status = 'OPEN'
+          AND booked_count &lt; capacity
+          AND starts_at &gt; #{now}
+          AND booking_deadline &gt;= #{now}
+    </update>
+
+    <update id="decrementBookedCount" parameterType="long">
+        UPDATE course_schedule
+        SET booked_count = CASE WHEN booked_count &gt; 0 THEN booked_count - 1 ELSE 0 END,
+            version = version + 1
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateWaitlistSeq">
+        UPDATE course_schedule
+        SET waitlist_seq = #{waitlistSeq},
+            version = version + 1
+        WHERE id = #{id}
+    </update>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM course_schedule
+    </select>
+
+    <select id="countOpenUpcoming" parameterType="java.time.LocalDateTime" resultType="long">
+        SELECT COUNT(*)
+        FROM course_schedule
+        WHERE status = 'OPEN'
+          AND starts_at &gt; #{now}
+          AND booking_deadline &gt;= #{now}
+    </select>
+
+</mapper>

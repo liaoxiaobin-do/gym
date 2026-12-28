@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.gym.mapper.RoleMapper">
+
+    <select id="findAll" resultType="com.gym.domain.SysRole">
+        SELECT * FROM sys_role ORDER BY id
+    </select>
+
+    <select id="findById" parameterType="long" resultType="com.gym.domain.SysRole">
+        SELECT * FROM sys_role WHERE id = #{id}
+    </select>
+
+    <select id="findByCodes" resultType="com.gym.domain.SysRole">
+        SELECT * FROM sys_role
+        WHERE code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </select>
+
+    <select id="findPermissionIdsByRoleId" parameterType="long" resultType="long">
+        SELECT permission_id FROM sys_role_permission WHERE role_id = #{roleId} ORDER BY permission_id
+    </select>
+
+    <delete id="deleteRolePermissions" parameterType="long">
+        DELETE FROM sys_role_permission WHERE role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermissions">
+        INSERT INTO sys_role_permission (role_id, permission_id)
+        VALUES
+        <foreach collection="permissionIds" item="permissionId" separator=",">
+            (#{roleId}, #{permissionId})
+        </foreach>
+    </insert>
+
+</mapper>

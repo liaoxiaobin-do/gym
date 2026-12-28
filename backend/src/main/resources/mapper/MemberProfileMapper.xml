@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.gym.mapper.MemberProfileMapper">
+
+    <select id="findByUserId" parameterType="long" resultType="com.gym.domain.MemberProfile">
+        SELECT * FROM member_profile WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insert" parameterType="com.gym.domain.MemberProfile" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO member_profile (user_id, gender, birthday, height_cm, weight_kg,
+                                    membership_level, membership_expire_at, emergency_contact)
+        VALUES (#{userId}, #{gender}, #{birthday}, #{heightCm}, #{weightKg},
+                #{membershipLevel}, #{membershipExpireAt}, #{emergencyContact})
+    </insert>
+
+    <update id="updateByUserId" parameterType="com.gym.domain.MemberProfile">
+        UPDATE member_profile
+        SET gender = #{gender},
+            birthday = #{birthday},
+            height_cm = #{heightCm},
+            weight_kg = #{weightKg},
+            emergency_contact = #{emergencyContact}
+        WHERE user_id = #{userId}
+    </update>
+
+</mapper>

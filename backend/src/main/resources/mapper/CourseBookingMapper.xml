@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.gym.mapper.CourseBookingMapper">
+
+    <sql id="bookingViewColumns">
+        b.id,
+        b.schedule_id,
+        b.member_id,
+        u.username AS member_username,
+        u.display_name AS member_name,
+        s.course_id,
+        c.name AS course_name,
+        c.category,
+        cu.display_name AS coach_name,
+        s.room,
+        s.starts_at,
+        s.ends_at,
+        s.cancel_deadline,
+        b.status,
+        b.queue_no,
+        b.created_at,
+        b.cancelled_at
+    </sql>
+
+    <sql id="bookingViewJoins">
+        FROM course_booking b
+                 JOIN course_schedule s ON s.id = b.schedule_id
+                 JOIN course c ON c.id = s.course_id
+                 JOIN coach_profile cp ON cp.id = s.coach_id
+                 JOIN sys_user cu ON cu.id = cp.user_id
+                 JOIN sys_user u ON u.id = b.member_id
+    </sql>
+
+    <select id="findForUpdate" resultType="com.gym.domain.CourseBooking">
+        SELECT *
+        FROM course_booking
+        WHERE schedule_id = #{scheduleId}
+          AND member_id = #{memberId}
+        FOR UPDATE
+    </select>
+
+    <select id="findByScheduleAndMember" resultType="com.gym.domain.CourseBooking">
+        SELECT *
+        FROM course_booking
+        WHERE schedule_id = #{scheduleId}
+          AND member_id = #{memberId}
+    </select>
+
+    <select id="findNextWaitingForUpdate" parameterType="long" resultType="com.gym.domain.CourseBooking">
+        SELECT *
+        FROM course_booking
+        WHERE schedule_id = #{scheduleId}
+          AND status = 'WAITLISTED'
+        ORDER BY queue_no ASC, id ASC
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <insert id="insert" parameterType="com.gym.domain.CourseBooking" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course_booking (schedule_id, member_id, status, queue_no, cancelled_at)
+        VALUES (#{scheduleId}, #{memberId}, #{status}, #{queueNo}, #{cancelledAt})
+    </insert>
+
+    <update id="updateBooking">
+        UPDATE course_booking
+        SET status = #{status},
+            queue_no = #{queueNo},
+            cancelled_at = #{cancelledAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findByMemberId" parameterType="long" resultType="com.gym.dto.BookingView">
+        SELECT
+        <include refid="bookingViewColumns"/>
+        <include refid="bookingViewJoins"/>
+        WHERE b.member_id = #{memberId}
+        ORDER BY
+            CASE WHEN b.status IN ('CONFIRMED', 'WAITLISTED') THEN 0 ELSE 1 END,
+            s.starts_at ASC,
+            b.id DESC
+    </select>
+
+    <select id="findByScheduleId" resultType="com.gym.dto.BookingView">
+        SELECT
+        <include refid="bookingViewColumns"/>
+        <include refid="bookingViewJoins"/>
+        WHERE b.schedule_id = #{scheduleId}
+        <if test="status != null and status != ''">
+            AND b.status = #{status}
+        </if>
+        ORDER BY
+            CASE b.status
+                WHEN 'CONFIRMED' THEN 0
+                WHEN 'WAITLISTED' THEN 1
+                WHEN 'ATTENDED' THEN 2
+                ELSE 3
+                END,
+            b.queue_no ASC,
+            b.id ASC
+    </select>
+
+    <select id="findViewByScheduleAndMember" resultType="com.gym.dto.BookingView">
+        SELECT
+        <include refid="bookingViewColumns"/>
+        <include refid="bookingViewJoins"/>
+        WHERE b.schedule_id = #{scheduleId}
+          AND b.member_id = #{memberId}
+    </select>
+
+    <select id="countConfirmedByMember" parameterType="long" resultType="long">
+        SELECT COUNT(*) FROM course_booking WHERE member_id = #{memberId} AND status = 'CONFIRMED'
+    </select>
+
+    <select id="countWaitlistedByMember" parameterType="long" resultType="long">
+        SELECT COUNT(*) FROM course_booking WHERE member_id = #{memberId} AND status = 'WAITLISTED'
+    </select>
+
+    <select id="countByStatus" parameterType="string" resultType="long">
+        SELECT COUNT(*) FROM course_booking WHERE status = #{status}
+    </select>
+
+    <select id="countConfirmedBySchedule" parameterType="long" resultType="long">
+        SELECT COUNT(*) FROM course_booking WHERE schedule_id = #{scheduleId} AND status = 'CONFIRMED'
+    </select>
+
+    <select id="countWaitlistedBySchedule" parameterType="long" resultType="long">
+        SELECT COUNT(*) FROM course_booking WHERE schedule_id = #{scheduleId} AND status = 'WAITLISTED'
+    </select>
+
+</mapper>
