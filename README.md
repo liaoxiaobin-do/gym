@@ -134,6 +134,15 @@ npm run build
 - 缺少权限时方法级鉴权拒绝访问；拥有权限时允许访问。
 - 权限版本变化后旧 JWT 立即失效。
 - Refresh Token 轮换、旧令牌不可重放、退出登录后失效。
+- 随机端口启动完整 HTTP 链路：Cookie 登录、管理员/会员鉴权、越权 403、预约幂等、刷新轮换和退出后 401。
+
+共 7 个自动化测试。真实 MySQL 环境还可以安装 [k6](https://k6.io/) 后运行外部压测脚本：
+
+```bash
+k6 run -e BASE_URL=http://localhost:8081 -e MEMBERS=100 -e CAPACITY=5 scripts/booking-load-test.js
+```
+
+脚本会通过管理员 API 创建压测会员、课程和排期，并发预约后在 teardown 中核对确认数与候补数。
 
 ## API 概览
 
