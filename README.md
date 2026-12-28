@@ -173,6 +173,7 @@ k6 run -e BASE_URL=http://localhost:8081 -e MEMBERS=100 -e CAPACITY=5 scripts/bo
 - [预约与候补一致性](docs/booking-consistency.md)
 - [RBAC 权限闭环](docs/rbac.md)
 - [部署说明](docs/deployment.md)
+- [操作手册](docs/操作手册.md)
 
 ## 已知边界与后续演进
 
